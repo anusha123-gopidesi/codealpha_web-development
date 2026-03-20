@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>To-Do List</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #f7f0fb;
+      --card:    #ffffff;
+      --pink:    #f4a7c3;
+      --pink-d:  #e8709a;
+      --lav:     #c9b8f0;
+      --lav-d:   #9b85e0;
+      --mint:    #a8e6d3;
+      --mint-d:  #4db89a;
+      --peach:   #ffd4b8;
+      --peach-d: #ffb085;
+      --sky:     #b8e0f7;
+      --sky-d:   #5ab4e8;
+      --text:    #3d3557;
+      --muted:   #9b93b8;
+      --border:  rgba(180,160,220,0.25);
+      --shadow:  rgba(160,130,200,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; padding: 2.5rem 1rem 4rem;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 55% 50% at 10% 10%, rgba(244,167,195,0.25) 0%, transparent 60%),
+        radial-gradient(ellipse 45% 55% at 90% 90%, rgba(201,184,240,0.25) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 80% 15%, rgba(168,230,211,0.18) 0%, transparent 55%),
+        radial-gradient(ellipse 35% 35% at 20% 85%, rgba(255,212,184,0.2) 0%, transparent 55%);
+    }
+
+    .wrapper { position: relative; z-index: 1; width: 100%; max-width: 540px; }
+
+    /* ── HEADER ── */
+    .header {
+      text-align: center; margin-bottom: 2rem;
+      opacity: 0; animation: fadeUp 0.7s 0.1s forwards;
+    }
+    .header h1 {
+      font-family: 'Nunito', sans-serif; font-weight: 800;
+      font-size: clamp(2rem, 6vw, 2.8rem); color: var(--text); line-height: 1.1;
+    }
+    .header h1 span { color: var(--pink-d); font-style: italic; }
+    .header p { margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
+
+    /* ── STATS ROW ── */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 0.8rem; margin-bottom: 1.4rem;
+      opacity: 0; animation: fadeUp 0.7s 0.2s forwards;
+    }
+    .stat-card {
+      background: white; border-radius: 16px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 4px 16px var(--shadow);
+      padding: 0.9rem 0.6rem; text-align: center;
+    }
+    .stat-num {
+      font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 1.8rem;
+      line-height: 1;
+    }
+    .stat-card:nth-child(1) .stat-num { color: var(--lav-d); }
+    .stat-card:nth-child(2) .stat-num { color: var(--mint-d); }
+    .stat-card:nth-child(3) .stat-num { color: var(--pink-d); }
+    .stat-label {
+      font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.65rem;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-top: 0.2rem;
+    }
+
+    /* ── ADD TASK CARD ── */
+    .add-card {
+      background: var(--card); border-radius: 20px;
+      border: 1.5px solid var(--border); padding: 1.4rem 1.6rem;
+      box-shadow: 0 8px 32px var(--shadow);
+      margin-bottom: 1.4rem;
+      opacity: 0; animation: fadeUp 0.7s 0.3s forwards;
+      position: relative; overflow: hidden;
+    }
+    .add-card::before {
+      content: ''; position: absolute; top: -30px; right: -30px;
+      width: 120px; height: 120px;
+      background: radial-gradient(circle, rgba(244,167,195,0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .add-row {
+      display: flex; gap: 0.7rem; align-items: stretch;
+    }
+
+    .add-input {
+      flex: 1; background: #faf7ff;
+      border: 2px solid var(--lav); border-radius: 12px;
+      padding: 0.85rem 1rem; font-family: 'Nunito', sans-serif;
+      font-weight: 600; font-size: 0.92rem; color: var(--text); outline: none;
+      transition: border-color 0.22s, box-shadow 0.22s;
+    }
+    .add-input::placeholder { color: var(--muted); font-weight: 500; }
+    .add-input:focus { border-color: var(--pink-d); box-shadow: 0 0 0 4px rgba(232,112,154,0.1); }
+
+    .add-btn {
+      background: linear-gradient(135deg, var(--pink-d), var(--lav-d));
+      color: white; border: none; border-radius: 12px;
+      padding: 0.85rem 1.3rem; font-family: 'Nunito', sans-serif;
+      font-weight: 800; font-size: 1.3rem; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(232,112,154,0.35);
+      transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .add-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(232,112,154,0.4); filter: brightness(1.05); }
+    .add-btn:active { transform: translateY(0); }
+
+    /* Priority + Category row */
+    .meta-row {
+      display: flex; gap: 0.6rem; margin-top: 0.8rem; flex-wrap: wrap;
+    }
+    .meta-select {
+      flex: 1; min-width: 120px;
+      background: #faf7ff; border: 2px solid var(--lav); border-radius: 10px;
+      padding: 0.5rem 0.8rem; font-family: 'Nunito', sans-serif;
+      font-weight: 600; font-size: 0.8rem; color: var(--text); outline: none;
+      appearance: none; cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input.meta-select { cursor: text; appearance: none; }
+    .meta-select:focus { border-color: var(--lav-d); box-shadow: 0 0 0 3px rgba(155,133,224,0.1); }
+
+    /* ── FILTER TABS ── */
+    .filter-tabs {
+      display: flex; gap: 0.5rem; margin-bottom: 1.2rem; flex-wrap: wrap;
+      opacity: 0; animation: fadeUp 0.7s 0.4s forwards;
+    }
+    .tab {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.78rem;
+      padding: 0.45rem 1rem; border-radius: 100px; border: 2px solid var(--border);
+      background: white; color: var(--muted); cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab:hover { border-color: var(--lav); color: var(--lav-d); }
+    .tab.active {
+      background: linear-gradient(135deg, var(--pink-d), var(--lav-d));
+      color: white; border-color: transparent;
+      box-shadow: 0 3px 12px rgba(232,112,154,0.3);
+    }
+
+    /* ── TASK LIST ── */
+    .task-list {
+      display: flex; flex-direction: column; gap: 0.7rem;
+      opacity: 0; animation: fadeUp 0.7s 0.5s forwards;
+    }
+
+    .task-item {
+      background: white; border-radius: 16px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 4px 16px var(--shadow);
+      padding: 1rem 1.1rem;
+      display: flex; align-items: center; gap: 0.8rem;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.3s;
+      animation: slideIn 0.3s ease forwards;
+      position: relative; overflow: hidden;
+    }
+    .task-item::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px; border-radius: 4px 0 0 4px;
+    }
+    .task-item.priority-high::before   { background: var(--pink-d); }
+    .task-item.priority-medium::before { background: var(--peach-d); }
+    .task-item.priority-low::before    { background: var(--mint-d); }
+
+    .task-item:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--shadow); }
+    .task-item.done { opacity: 0.6; }
+    .task-item.removing { opacity: 0; transform: translateX(40px) scale(0.95); }
+
+    /* Checkbox */
+    .task-check {
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid var(--lav); background: white; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      font-size: 0.75rem;
+    }
+    .task-check:hover { transform: scale(1.15); border-color: var(--pink-d); }
+    .task-item.done .task-check {
+      background: linear-gradient(135deg, var(--mint-d), var(--lav-d));
+      border-color: transparent; color: white;
+    }
+
+    /* Task content */
+    .task-content { flex: 1; min-width: 0; }
+    .task-text {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.92rem;
+      color: var(--text); word-break: break-word; line-height: 1.4;
+      transition: color 0.2s;
+    }
+    .task-item.done .task-text {
+      text-decoration: line-through; color: var(--muted);
+    }
+    .task-meta {
+      display: flex; align-items: center; gap: 0.5rem; margin-top: 0.3rem; flex-wrap: wrap;
+    }
+    .task-tag {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.62rem;
+      padding: 0.15rem 0.55rem; border-radius: 100px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .tag-high   { background: rgba(232,112,154,0.12); color: var(--pink-d); }
+    .tag-medium { background: rgba(255,176,133,0.15); color: var(--peach-d); }
+    .tag-low    { background: rgba(77,184,154,0.12);  color: var(--mint-d); }
+    .task-category {
+      font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.62rem;
+      color: var(--muted); background: #f5f0ff; padding: 0.15rem 0.55rem; border-radius: 100px;
+    }
+    .task-time {
+      font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.6rem; color: var(--muted);
+    }
+
+    /* Edit input */
+    .task-edit-input {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.92rem;
+      color: var(--text); background: #faf7ff; border: 2px solid var(--pink-d);
+      border-radius: 8px; padding: 0.2rem 0.5rem; outline: none; width: 100%;
+    }
+
+    /* Action buttons */
+    .task-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+    .action-btn {
+      width: 30px; height: 30px; border-radius: 8px; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 0.8rem;
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .action-btn:hover { transform: scale(1.15); filter: brightness(0.9); }
+    .btn-edit   { background: rgba(184,224,247,0.4); color: var(--sky-d); }
+    .btn-save   { background: rgba(168,230,211,0.4); color: var(--mint-d); }
+    .btn-delete { background: rgba(244,167,195,0.3); color: var(--pink-d); }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center; padding: 3rem 1rem;
+      display: none;
+    }
+    .empty-state.show { display: block; }
+    .empty-emoji { font-size: 3rem; margin-bottom: 0.8rem; }
+    .empty-text { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 1rem; color: var(--muted); }
+
+    /* ── CLEAR COMPLETED ── */
+    .bottom-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 1.2rem; flex-wrap: wrap; gap: 0.5rem;
+      opacity: 0; animation: fadeUp 0.7s 0.6s forwards;
+    }
+    .clear-btn {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.78rem;
+      color: var(--muted); background: white; border: 1.5px solid var(--border);
+      border-radius: 100px; padding: 0.45rem 1rem; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .clear-btn:hover { border-color: var(--pink-d); color: var(--pink-d); }
+    .progress-wrap { display: flex; align-items: center; gap: 0.6rem; }
+    .progress-label { font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.75rem; color: var(--muted); }
+    .progress-bar-bg {
+      width: 100px; height: 8px; background: var(--border);
+      border-radius: 100px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; border-radius: 100px;
+      background: linear-gradient(90deg, var(--pink-d), var(--lav-d));
+      transition: width 0.4s ease;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      margin-top: 2rem; text-align: center;
+      font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .footer span { color: var(--pink-d); font-weight: 800; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp  { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes slideIn { from { opacity:0; transform:translateX(-16px); } to { opacity:1; transform:translateX(0); } }
+
+    @media (max-width: 480px) {
+      .add-card { padding: 1.2rem; }
+      .stats-row { gap: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>My <span>To-Do</span> List ✨</h1>
+    <p>Stay organised, one task at a time</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num" id="statTotal">0</div>
+      <div class="stat-label">Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statDone">0</div>
+      <div class="stat-label">Done</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statLeft">0</div>
+      <div class="stat-label">Left</div>
+    </div>
+  </div>
+
+  <!-- ADD TASK -->
+  <div class="add-card">
+    <div class="add-row">
+      <input class="add-input" id="taskInput" type="text" placeholder="Add a new task..." maxlength="120"/>
+      <button class="add-btn" onclick="addTask()" title="Add Task">＋</button>
+    </div>
+    <div class="meta-row">
+      <select class="meta-select" id="prioritySelect">
+        <option value="medium">🟡 Medium Priority</option>
+        <option value="high">🔴 High Priority</option>
+        <option value="low">🟢 Low Priority</option>
+      </select>
+      <select class="meta-select" id="categorySelect" onchange="handleCategoryChange()">
+        <option value="General">📌 General</option>
+        <option value="Work">💼 Work</option>
+        <option value="Study">📚 Study</option>
+        <option value="Personal">🌸 Personal</option>
+        <option value="Health">💪 Health</option>
+        <option value="Shopping">🛒 Shopping</option>
+        <option value="__custom__">✏️ Other...</option>
+      </select>
+      <input class="meta-select" id="customCategoryInput" type="text"
+        placeholder="Type category..." maxlength="30"
+        style="display:none; cursor:text;"/>
+
+    </div>
+  </div>
+
+  <!-- FILTER TABS -->
+  <div class="filter-tabs">
+    <button class="tab active" onclick="setFilter('all',   this)">All</button>
+    <button class="tab"        onclick="setFilter('active', this)">Active</button>
+    <button class="tab"        onclick="setFilter('done',   this)">Completed</button>
+    <button class="tab"        onclick="setFilter('high',   this)">🔴 High</button>
+    <button class="tab"        onclick="setFilter('medium', this)">🟡 Medium</button>
+    <button class="tab"        onclick="setFilter('low',    this)">🟢 Low</button>
+  </div>
+
+  <!-- TASK LIST -->
+  <div class="task-list" id="taskList"></div>
+  <div class="empty-state" id="emptyState">
+    <div class="empty-emoji">🌸</div>
+    <div class="empty-text">No tasks here yet!<br>Add one above to get started.</div>
+  </div>
+
+  <!-- BOTTOM ROW -->
+  <div class="bottom-row">
+    <button class="clear-btn" onclick="clearCompleted()">🗑 Clear Completed</button>
+    <div class="progress-wrap">
+      <span class="progress-label" id="progressLabel">0%</span>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Made with 💖 by <span>Gopidesi Venkata Anusha</span> &nbsp;·&nbsp; CodeAlpha Internship</div>
+</div>
+
+<script>
+  // ── State ──
+  let tasks = JSON.parse(localStorage.getItem('ca_tasks') || '[]');
+  let currentFilter = 'all';
+  let editingId = null;
+
+  // ── Save ──
+  function save() {
+    localStorage.setItem('ca_tasks', JSON.stringify(tasks));
+  }
+
+  // ── Handle custom category ──
+  function handleCategoryChange() {
+    const sel = document.getElementById('categorySelect');
+    const inp = document.getElementById('customCategoryInput');
+    if (sel.value === '__custom__') {
+      inp.style.display = 'block';
+      inp.focus();
+    } else {
+      inp.style.display = 'none';
+      inp.value = '';
+    }
+  }
+
+  function getSelectedCategory() {
+    const sel = document.getElementById('categorySelect');
+    if (sel.value === '__custom__') {
+      const custom = document.getElementById('customCategoryInput').value.trim();
+      return custom || 'Other';
+    }
+    return sel.value;
+  }
+
+  // ── Add task ──
+  function addTask() {
+    const input = document.getElementById('taskInput');
+    const text  = input.value.trim();
+    if (!text) { input.focus(); input.style.borderColor = '#f87171'; setTimeout(() => input.style.borderColor = '', 600); return; }
+
+    const task = {
+      id:       Date.now(),
+      text,
+      done:     false,
+      priority: document.getElementById('prioritySelect').value,
+      category: getSelectedCategory(),
+      created:  new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    tasks.unshift(task);
+    save();
+    input.value = '';
+    input.focus();
+    render();
+  }
+
+  // ── Toggle done ──
+  function toggleDone(id) {
+    const t = tasks.find(t => t.id === id);
+    if (t) { t.done = !t.done; save(); render(); }
+  }
+
+  // ── Delete ──
+  function deleteTask(id) {
+    const el = document.getElementById('task-' + id);
+    if (el) {
+      el.classList.add('removing');
+      setTimeout(() => { tasks = tasks.filter(t => t.id !== id); save(); render(); }, 280);
+    }
+  }
+
+  // ── Edit ──
+  function startEdit(id) {
+    editingId = id;
+    render();
+    const inp = document.getElementById('edit-' + id);
+    if (inp) { inp.focus(); inp.select(); }
+  }
+
+  function saveEdit(id) {
+    const inp = document.getElementById('edit-' + id);
+    if (!inp) return;
+    const val = inp.value.trim();
+    if (val) {
+      const t = tasks.find(t => t.id === id);
+      if (t) { t.text = val; save(); }
+    }
+    editingId = null;
+    render();
+  }
+
+  // ── Filter ──
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  // ── Clear completed ──
+  function clearCompleted() {
+    tasks = tasks.filter(t => !t.done);
+    save(); render();
+  }
+
+  // ── Priority tag ──
+  function priorityTag(p) {
+    const map = { high: ['High','tag-high'], medium: ['Medium','tag-medium'], low: ['Low','tag-low'] };
+    const [label, cls] = map[p] || ['Medium','tag-medium'];
+    return `<span class="task-tag ${cls}">${label}</span>`;
+  }
+
+  // ── Render ──
+  function render() {
+    const list  = document.getElementById('taskList');
+    const empty = document.getElementById('emptyState');
+    list.innerHTML = '';
+
+    // Filter
+    let filtered = tasks;
+    if (currentFilter === 'active') filtered = tasks.filter(t => !t.done);
+    else if (currentFilter === 'done')   filtered = tasks.filter(t =>  t.done);
+    else if (['high','medium','low'].includes(currentFilter)) filtered = tasks.filter(t => t.priority === currentFilter);
+
+    // Stats
+    const total = tasks.length, done = tasks.filter(t => t.done).length, left = total - done;
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statDone').textContent  = done;
+    document.getElementById('statLeft').textContent  = left;
+
+    // Progress
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById('progressLabel').textContent = pct + '%';
+    document.getElementById('progressFill').style.width  = pct + '%';
+
+    if (!filtered.length) { empty.classList.add('show'); return; }
+    empty.classList.remove('show');
+
+    filtered.forEach(task => {
+      const div = document.createElement('div');
+      div.className = `task-item priority-${task.priority}${task.done ? ' done' : ''}`;
+      div.id = 'task-' + task.id;
+
+      const isEditing = editingId === task.id;
+
+      div.innerHTML = `
+        <div class="task-check" onclick="toggleDone(${task.id})">${task.done ? '✓' : ''}</div>
+        <div class="task-content">
+          ${isEditing
+            ? `<input class="task-edit-input" id="edit-${task.id}" value="${task.text.replace(/"/g,'&quot;')}"
+                onkeydown="if(event.key==='Enter') saveEdit(${task.id}); if(event.key==='Escape'){editingId=null;render();}"
+                onblur="saveEdit(${task.id})"/>`
+            : `<div class="task-text">${escHtml(task.text)}</div>`
+          }
+          <div class="task-meta">
+            ${priorityTag(task.priority)}
+            <span class="task-category">${task.category}</span>
+            <span class="task-time">⏰ ${task.created}</span>
+          </div>
+        </div>
+        <div class="task-actions">
+          ${isEditing
+            ? `<button class="action-btn btn-save" onclick="saveEdit(${task.id})" title="Save">✓</button>`
+            : `<button class="action-btn btn-edit" onclick="startEdit(${task.id})" title="Edit">✏️</button>`
+          }
+          <button class="action-btn btn-delete" onclick="deleteTask(${task.id})" title="Delete">🗑</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Enter key to add ──
+  document.getElementById('taskInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  // ── Init ──
+  render();
+</script>
+</body>
+</html>
