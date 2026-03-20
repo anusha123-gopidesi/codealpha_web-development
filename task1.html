@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Age Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #f7f0fb;
+      --card:     #ffffff;
+      --pink:     #f4a7c3;
+      --pink-d:   #e8709a;
+      --lav:      #c9b8f0;
+      --lav-d:    #9b85e0;
+      --mint:     #a8e6d3;
+      --peach:    #ffd4b8;
+      --peach-d:  #ffb085;
+      --sky:      #b8e0f7;
+      --text:     #3d3557;
+      --muted:    #9b93b8;
+      --border:   rgba(180,160,220,0.25);
+      --shadow:   rgba(160,130,200,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 2rem 1rem; overflow-x: hidden;
+    }
+
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 55% 50% at 10% 10%, rgba(244,167,195,0.28) 0%, transparent 60%),
+        radial-gradient(ellipse 45% 55% at 90% 90%, rgba(201,184,240,0.28) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 80% 15%, rgba(168,230,211,0.2) 0%, transparent 55%),
+        radial-gradient(ellipse 35% 35% at 20% 85%, rgba(255,212,184,0.22) 0%, transparent 55%);
+    }
+
+    .wrapper { position: relative; z-index: 1; width: 100%; max-width: 500px; }
+
+    /* ── HEADER ── */
+    .header { text-align: center; margin-bottom: 2rem; opacity: 0; animation: fadeUp 0.7s 0.1s forwards; }
+    .header h1 { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: clamp(2.2rem,6vw,3rem); line-height: 1.1; color: var(--text); }
+    .header h1 span { color: var(--pink-d); font-style: italic; }
+    .header p { margin-top: 0.6rem; font-size: 0.92rem; color: var(--muted); }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card); border-radius: 24px;
+      border: 1.5px solid var(--border); padding: 2.2rem 2rem;
+      box-shadow: 0 8px 40px var(--shadow), 0 2px 8px rgba(160,130,200,0.08);
+      opacity: 0; animation: fadeUp 0.7s 0.25s forwards;
+      position: relative; overflow: hidden;
+    }
+    .card::before {
+      content: ''; position: absolute; top: -40px; right: -40px;
+      width: 160px; height: 160px;
+      background: radial-gradient(circle, rgba(244,167,195,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .card::after {
+      content: ''; position: absolute; bottom: -40px; left: -40px;
+      width: 140px; height: 140px;
+      background: radial-gradient(circle, rgba(201,184,240,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .form-label {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.85rem;
+      color: var(--text); margin-bottom: 1rem;
+    }
+    .form-label .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pink-d); }
+
+    /* ── THREE PICKERS ROW ── */
+    .pickers-row {
+      display: grid; grid-template-columns: 1fr 1.5fr 1fr;
+      gap: 0.8rem; margin-bottom: 1.6rem; position: relative; z-index: 10;
+    }
+
+    /* Each picker wrapper */
+    .picker-wrap { position: relative; }
+    .picker-sublabel {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.68rem;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+      margin-bottom: 0.4rem; text-align: center;
+    }
+
+    /* Trigger button */
+    .picker-trigger {
+      width: 100%; background: #faf7ff;
+      border: 2px solid var(--lav); border-radius: 14px;
+      padding: 0.75rem 0.6rem; cursor: pointer; text-align: center;
+      transition: border-color 0.22s, box-shadow 0.22s, background 0.22s;
+      user-select: none;
+    }
+    .picker-trigger:hover { border-color: var(--lav-d); box-shadow: 0 0 0 4px rgba(155,133,224,0.1); }
+    .picker-trigger.open  { border-color: var(--pink-d); box-shadow: 0 0 0 4px rgba(232,112,154,0.12); background: #fff; }
+    .picker-trigger.error { border-color: #f87171 !important; box-shadow: 0 0 0 4px rgba(248,113,113,0.1) !important; }
+    .picker-trigger.filled { border-color: var(--lav-d); background: #fff; }
+
+    .trigger-icon { font-size: 1.3rem; display: block; margin-bottom: 0.2rem; }
+    .trigger-value {
+      font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 1rem;
+      color: var(--muted); transition: color 0.2s; line-height: 1;
+    }
+    .trigger-value.filled { color: var(--text); }
+    .trigger-hint {
+      font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.65rem;
+      color: var(--muted); margin-top: 0.15rem;
+    }
+
+    /* ── DROPDOWN PANEL ── */
+    .picker-panel {
+      position: absolute; top: calc(100% + 8px); left: 50%;
+      transform: translateX(-50%) translateY(-8px) scale(0.97);
+      background: white; border-radius: 18px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 16px 50px rgba(130,100,180,0.18);
+      z-index: 300; min-width: 160px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .picker-panel.open {
+      opacity: 1; pointer-events: all;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    /* ── DAY PANEL — mini calendar grid ── */
+    .day-panel { width: 240px; padding: 0.8rem; }
+    .day-panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 0.5rem; padding: 0 0.2rem;
+    }
+    .day-panel-title {
+      font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.82rem; color: var(--text);
+    }
+    .day-weekdays {
+      display: grid; grid-template-columns: repeat(7,1fr);
+      margin-bottom: 0.3rem;
+    }
+    .day-wname {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.6rem;
+      text-transform: uppercase; color: var(--muted); text-align: center; padding: 0.2rem 0;
+    }
+    .day-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+    .day-btn {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.78rem;
+      color: var(--text); background: none; border: none; cursor: pointer;
+      aspect-ratio: 1; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, color 0.12s, transform 0.1s;
+    }
+    .day-btn:hover    { background: rgba(201,184,240,0.3); color: var(--lav-d); transform: scale(1.15); }
+    .day-btn.empty    { pointer-events: none; }
+    .day-btn.disabled { color: rgba(155,147,184,0.3); pointer-events: none; }
+    .day-btn.selected {
+      background: linear-gradient(135deg, var(--pink-d), var(--lav-d));
+      color: white; font-weight: 800; transform: scale(1.1);
+      box-shadow: 0 3px 10px rgba(232,112,154,0.35);
+    }
+
+    /* ── MONTH PANEL — 3x4 grid ── */
+    .month-panel { width: 220px; padding: 0.9rem; }
+    .month-panel-title {
+      font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.82rem;
+      color: var(--text); text-align: center; margin-bottom: 0.7rem;
+    }
+    .month-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+    .month-btn {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.75rem;
+      color: var(--text); background: #faf7ff; border: 2px solid transparent;
+      border-radius: 10px; padding: 0.55rem 0.2rem; cursor: pointer; text-align: center;
+      transition: all 0.15s;
+    }
+    .month-btn:hover   { background: rgba(201,184,240,0.3); border-color: var(--lav); color: var(--lav-d); }
+    .month-btn.selected {
+      background: linear-gradient(135deg, var(--pink), var(--lav));
+      color: white; border-color: transparent;
+      box-shadow: 0 3px 10px var(--shadow);
+    }
+
+    /* ── YEAR PANEL — scrollable grid ── */
+    .year-panel { width: 200px; padding: 0.9rem; }
+    .year-panel-title {
+      font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.82rem;
+      color: var(--text); text-align: center; margin-bottom: 0.7rem;
+    }
+    .year-grid {
+      display: grid; grid-template-columns: repeat(3,1fr); gap: 4px;
+      max-height: 210px; overflow-y: auto;
+    }
+    .year-grid::-webkit-scrollbar { width: 4px; }
+    .year-grid::-webkit-scrollbar-thumb { background: var(--lav); border-radius: 4px; }
+    .year-btn {
+      font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.75rem;
+      color: var(--text); background: #faf7ff; border: 2px solid transparent;
+      border-radius: 10px; padding: 0.45rem 0.2rem; cursor: pointer; text-align: center;
+      transition: all 0.15s;
+    }
+    .year-btn:hover   { background: rgba(168,230,211,0.3); border-color: var(--mint); color: #2a9d7f; }
+    .year-btn.selected {
+      background: linear-gradient(135deg, var(--lav-d), var(--mint));
+      color: white; border-color: transparent;
+      box-shadow: 0 3px 10px var(--shadow);
+    }
+
+    /* ── ERROR ── */
+    .error-msg {
+      font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.78rem;
+      color: #f87171; margin-top: -0.8rem; margin-bottom: 1rem;
+      min-height: 1rem; opacity: 0; transition: opacity 0.2s;
+    }
+    .error-msg.show { opacity: 1; }
+
+    /* ── DIVIDER ── */
+    .divider { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.4rem; }
+    .divider-line { flex: 1; height: 1.5px; background: linear-gradient(90deg, transparent, var(--lav), transparent); }
+    .divider span { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+
+    /* ── TODAY ROW ── */
+    .today-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(135deg, rgba(244,167,195,0.12), rgba(201,184,240,0.12));
+      border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 0.75rem 1.1rem; margin-bottom: 1.6rem;
+    }
+    .today-label { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .today-value { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.85rem; color: var(--lav-d); }
+
+    /* ── BUTTON ── */
+    .btn-calc {
+      width: 100%; border: none; cursor: pointer; border-radius: 14px;
+      padding: 1rem; font-family: 'Nunito', sans-serif; font-weight: 800;
+      font-size: 0.95rem; letter-spacing: 0.04em;
+      background: linear-gradient(135deg, var(--pink-d) 0%, var(--lav-d) 100%);
+      color: white; box-shadow: 0 6px 20px rgba(232,112,154,0.35);
+      transition: transform 0.18s, box-shadow 0.18s, filter 0.18s;
+      position: relative; overflow: hidden;
+    }
+    .btn-calc::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg,rgba(255,255,255,0.15),transparent); border-radius: inherit; }
+    .btn-calc:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(232,112,154,0.45); filter: brightness(1.05); }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* ── RESULT CARD ── */
+    .result-card {
+      margin-top: 1.4rem; background: white; border-radius: 24px;
+      border: 1.5px solid var(--border); box-shadow: 0 8px 40px var(--shadow);
+      overflow: hidden; opacity: 0; transform: translateY(16px);
+      transition: opacity 0.5s, transform 0.5s; pointer-events: none;
+    }
+    .result-card.visible { opacity: 1; transform: translateY(0); pointer-events: all; }
+
+    .result-banner {
+      background: linear-gradient(135deg, var(--pink-d), var(--lav-d));
+      padding: 1.8rem 1.4rem 1.4rem; text-align: center; position: relative; overflow: hidden;
+    }
+    .result-banner::before { content: ''; position: absolute; top: -30px; left: -30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.1); }
+    .result-banner::after  { content: ''; position: absolute; bottom: -20px; right: -20px; width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,0.08); }
+    .result-banner-label { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.75); margin-bottom: 0.4rem; }
+    .result-age { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: clamp(4rem,14vw,6rem); color: white; line-height: 1; text-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .result-age-sub { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 1rem; color: rgba(255,255,255,0.8); margin-top: 0.2rem; }
+
+    .result-md-row { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1.5px solid var(--border); }
+    .result-md-cell { padding: 1.2rem; text-align: center; border-right: 1.5px solid var(--border); }
+    .result-md-cell:last-child { border-right: none; }
+    .result-md-num { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 2.2rem; line-height: 1; }
+    .result-md-cell:first-child .result-md-num { color: var(--lav-d); }
+    .result-md-cell:last-child  .result-md-num { color: var(--pink-d); }
+    .result-md-label { font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 0.3rem; }
+
+    .result-stats { padding: 1rem 1.4rem 0.5rem; }
+    .stat-row { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid rgba(180,160,220,0.1); }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-left { display: flex; align-items: center; gap: 0.5rem; }
+    .stat-pip { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .stat-label { font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.78rem; color: var(--muted); }
+    .stat-value { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.85rem; color: var(--text); }
+
+    .birthday-strip {
+      margin: 0.6rem 1.4rem 1.4rem;
+      background: linear-gradient(135deg, rgba(255,212,184,0.35), rgba(255,176,133,0.2));
+      border: 1.5px solid rgba(255,176,133,0.4); border-radius: 14px;
+      padding: 0.85rem 1.1rem; display: flex; align-items: center; justify-content: space-between;
+    }
+    .birthday-left { display: flex; align-items: center; gap: 0.6rem; }
+    .birthday-label { font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .birthday-value { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.9rem; color: var(--peach-d); }
+    .birthday-weeks { font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.72rem; color: var(--muted); margin-top: 0.1rem; }
+
+    .footer { margin-top: 1.8rem; text-align: center; font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.72rem; color: var(--muted); opacity: 0; animation: fadeUp 0.7s 0.5s forwards; }
+    .footer span { color: var(--pink-d); font-weight: 800; }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes countUp { from { opacity:0; transform:scale(0.85); } to { opacity:1; transform:scale(1); } }
+    .count-anim { animation: countUp 0.4s ease forwards; }
+
+    @media (max-width: 480px) {
+      .card { padding: 1.6rem 1.1rem; }
+      .pickers-row { gap: 0.5rem; }
+      .picker-panel { min-width: 140px; }
+      .day-panel { width: 210px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>Age <span>Calculator</span> 🎂</h1>
+    <p>Pick your birthday and discover your exact age</p>
+  </div>
+
+  <!-- CARD -->
+  <div class="card">
+    <div class="form-label"><div class="dot"></div> Date of Birth</div>
+
+    <!-- THREE PICKERS -->
+    <div class="pickers-row">
+
+      <!-- DAY PICKER -->
+      <div class="picker-wrap" id="dayWrap">
+        <div class="picker-sublabel">Day</div>
+        <div class="picker-trigger" id="dayTrigger" onclick="togglePicker('day')">
+          <span class="trigger-icon">📆</span>
+          <div class="trigger-value" id="dayValue">DD</div>
+          <div class="trigger-hint">tap to pick</div>
+        </div>
+        <div class="picker-panel day-panel" id="dayPanel">
+          <div class="day-panel-header">
+            <span class="day-panel-title" id="dayPanelTitle"></span>
+          </div>
+          <div class="day-weekdays">
+            <div class="day-wname">S</div><div class="day-wname">M</div><div class="day-wname">T</div>
+            <div class="day-wname">W</div><div class="day-wname">T</div><div class="day-wname">F</div>
+            <div class="day-wname">S</div>
+          </div>
+          <div class="day-grid" id="dayGrid"></div>
+        </div>
+      </div>
+
+      <!-- MONTH PICKER -->
+      <div class="picker-wrap" id="monthWrap">
+        <div class="picker-sublabel">Month</div>
+        <div class="picker-trigger" id="monthTrigger" onclick="togglePicker('month')">
+          <span class="trigger-icon">🗓️</span>
+          <div class="trigger-value" id="monthValue">MM</div>
+          <div class="trigger-hint">tap to pick</div>
+        </div>
+        <div class="picker-panel month-panel" id="monthPanel">
+          <div class="month-panel-title">Pick a Month</div>
+          <div class="month-grid" id="monthGrid"></div>
+        </div>
+      </div>
+
+      <!-- YEAR PICKER -->
+      <div class="picker-wrap" id="yearWrap">
+        <div class="picker-sublabel">Year</div>
+        <div class="picker-trigger" id="yearTrigger" onclick="togglePicker('year')">
+          <span class="trigger-icon">📅</span>
+          <div class="trigger-value" id="yearValue">YYYY</div>
+          <div class="trigger-hint">tap to pick</div>
+        </div>
+        <div class="picker-panel year-panel" id="yearPanel">
+          <div class="year-panel-title">Pick a Year</div>
+          <div class="year-grid" id="yearGrid"></div>
+        </div>
+      </div>
+
+    </div><!-- /pickers-row -->
+
+    <div class="error-msg" id="errMsg"></div>
+
+    <div class="divider">
+      <div class="divider-line"></div><span>Today</span><div class="divider-line"></div>
+    </div>
+
+    <div class="today-row">
+      <span class="today-label">Current Date</span>
+      <span class="today-value" id="todayDisplay">—</span>
+    </div>
+
+    <button class="btn-calc" onclick="calculate()">🎉 &nbsp; Calculate My Age</button>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-card" id="resultCard">
+    <div class="result-banner">
+      <div class="result-banner-label">You are exactly</div>
+      <div class="result-age" id="resYears">—</div>
+      <div class="result-age-sub">years old 🎉</div>
+    </div>
+    <div class="result-md-row">
+      <div class="result-md-cell">
+        <div class="result-md-num" id="resMonths">—</div>
+        <div class="result-md-label">Months</div>
+      </div>
+      <div class="result-md-cell">
+        <div class="result-md-num" id="resDays">—</div>
+        <div class="result-md-label">Days</div>
+      </div>
+    </div>
+    <div class="result-stats">
+      <div class="stat-row"><div class="stat-left"><div class="stat-pip" style="background:#c9b8f0"></div><span class="stat-label">Total Months Lived</span></div><span class="stat-value" id="totalMonths">—</span></div>
+      <div class="stat-row"><div class="stat-left"><div class="stat-pip" style="background:#a8e6d3"></div><span class="stat-label">Total Weeks Lived</span></div><span class="stat-value" id="totalWeeks">—</span></div>
+      <div class="stat-row"><div class="stat-left"><div class="stat-pip" style="background:#f4a7c3"></div><span class="stat-label">Total Days Lived</span></div><span class="stat-value" id="totalDays">—</span></div>
+      <div class="stat-row"><div class="stat-left"><div class="stat-pip" style="background:#b8e0f7"></div><span class="stat-label">Total Hours Lived</span></div><span class="stat-value" id="totalHours">—</span></div>
+      <div class="stat-row"><div class="stat-left"><div class="stat-pip" style="background:#ffd4b8"></div><span class="stat-label">Day of the Week Born</span></div><span class="stat-value" id="dayBorn">—</span></div>
+      <div class="stat-row"><div class="stat-left"><div class="stat-pip" style="background:#e8709a"></div><span class="stat-label">Zodiac Sign</span></div><span class="stat-value" id="zodiac">—</span></div>
+    </div>
+    <div class="birthday-strip">
+      <div class="birthday-left"><span style="font-size:1.3rem">🎂</span><span class="birthday-label">Next Birthday</span></div>
+      <div style="text-align:right">
+        <div class="birthday-value" id="nextBirthday">—</div>
+        <div class="birthday-weeks" id="nextBirthdayWeeks">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Made with 💖 by <span>Gopidesi Venkata Anusha</span> &nbsp;·&nbsp; CodeAlpha Internship</div>
+</div>
+
+<script>
+  const today = new Date();
+  const WEEK_DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  document.getElementById('todayDisplay').textContent =
+    `${WEEK_DAYS[today.getDay()]}, ${MONTH_NAMES[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+
+  // State
+  let selDay = null, selMonth = null, selYear = null;
+  let openPicker = null; // 'day' | 'month' | 'year' | null
+
+  // ── Open / close pickers ──
+  function togglePicker(which) {
+    if (openPicker === which) { closePicker(); return; }
+    closePicker();
+    openPicker = which;
+    document.getElementById(which + 'Panel').classList.add('open');
+    document.getElementById(which + 'Trigger').classList.add('open');
+    if (which === 'day')   renderDayGrid();
+    if (which === 'month') renderMonthGrid();
+    if (which === 'year')  renderYearGrid();
+  }
+
+  function closePicker() {
+    if (!openPicker) return;
+    document.getElementById(openPicker + 'Panel').classList.remove('open');
+    document.getElementById(openPicker + 'Trigger').classList.remove('open');
+    openPicker = null;
+  }
+
+  document.addEventListener('click', e => {
+    if (openPicker && !document.getElementById(openPicker + 'Wrap').contains(e.target)) closePicker();
+  });
+
+  // ── DAY GRID — show current or selected month ──
+  function getDayContext() {
+    const m = selMonth !== null ? selMonth : 0;
+    const y = selYear  !== null ? selYear  : 2000;
+    return { m, y };
+  }
+
+  function renderDayGrid() {
+    const { m, y } = getDayContext();
+    document.getElementById('dayPanelTitle').textContent = 
+      (selMonth !== null && selYear !== null) ? `${MONTH_SHORT[m]} ${y}` :
+      (selMonth !== null) ? MONTH_SHORT[m] :
+      (selYear  !== null) ? String(y) : 'Pick a Day';
+    const grid = document.getElementById('dayGrid');
+    grid.innerHTML = '';
+    const firstDay = new Date(y, m, 1).getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) {
+      const el = document.createElement('button'); el.className = 'day-btn empty'; grid.appendChild(el);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const el = document.createElement('button');
+      el.className = 'day-btn'; el.textContent = d;
+      const thisDate = new Date(y, m, d);
+      // Only disable future days when year AND month are both selected
+      const bothSelected = selYear !== null && selMonth !== null;
+      const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const isFuture = bothSelected && thisDate > todayMidnight;
+      if (isFuture) { el.classList.add('disabled'); }
+      if (!isFuture) {
+        if (d === selDay) el.classList.add('selected');
+        el.addEventListener('click', () => {
+          selDay = d;
+          const tv = document.getElementById('dayValue');
+          tv.textContent = String(d).padStart(2,'0');
+          tv.classList.add('filled');
+          document.getElementById('dayTrigger').classList.add('filled');
+          document.getElementById('dayTrigger').classList.remove('error');
+          document.getElementById('errMsg').classList.remove('show');
+          closePicker();
+        });
+      }
+      grid.appendChild(el);
+    }
+  }
+
+  // ── MONTH GRID ──
+  function renderMonthGrid() {
+    const grid = document.getElementById('monthGrid');
+    grid.innerHTML = '';
+    MONTH_SHORT.forEach((name, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'month-btn' + (i === selMonth ? ' selected' : '');
+      btn.textContent = name;
+      // Disable future months in current year
+      const y = selYear !== null ? selYear : null;
+      if (y !== null && y === today.getFullYear() && i > today.getMonth()) {
+        btn.disabled = true; btn.style.opacity = '0.3'; btn.style.cursor = 'default';
+      } else {
+        btn.addEventListener('click', () => {
+          selMonth = i;
+          const tv = document.getElementById('monthValue');
+          tv.textContent = MONTH_SHORT[i];
+          tv.classList.add('filled');
+          document.getElementById('monthTrigger').classList.add('filled');
+          document.getElementById('monthTrigger').classList.remove('error');
+          document.getElementById('errMsg').classList.remove('show');
+          // Re-validate day if already selected
+          if (selDay !== null && selYear !== null) {
+            const maxDay = new Date(selYear, i + 1, 0).getDate();
+            if (selDay > maxDay) {
+              selDay = null;
+              document.getElementById('dayValue').textContent = 'DD';
+              document.getElementById('dayValue').classList.remove('filled');
+              document.getElementById('dayTrigger').classList.remove('filled');
+            }
+          }
+          closePicker();
+        });
+      }
+      grid.appendChild(btn);
+    });
+  }
+
+  // ── YEAR GRID ──
+  function renderYearGrid() {
+    const grid = document.getElementById('yearGrid');
+    grid.innerHTML = '';
+    for (let y = today.getFullYear(); y >= 1900; y--) {
+      const btn = document.createElement('button');
+      btn.className = 'year-btn' + (y === selYear ? ' selected' : '');
+      btn.textContent = y;
+      btn.addEventListener('click', () => {
+        selYear = y;
+        const tv = document.getElementById('yearValue');
+        tv.textContent = y;
+        tv.classList.add('filled');
+        document.getElementById('yearTrigger').classList.add('filled');
+        document.getElementById('yearTrigger').classList.remove('error');
+        document.getElementById('errMsg').classList.remove('show');
+        // Reset day if now invalid
+        if (selDay !== null && selMonth !== null) {
+          const maxDay = new Date(y, selMonth + 1, 0).getDate();
+          if (selDay > maxDay) {
+            selDay = null;
+            document.getElementById('dayValue').textContent = 'DD';
+            document.getElementById('dayValue').classList.remove('filled');
+            document.getElementById('dayTrigger').classList.remove('filled');
+          }
+        }
+        closePicker();
+      });
+      grid.appendChild(btn);
+      if (y === (selYear || today.getFullYear())) setTimeout(() => btn.scrollIntoView({ block: 'center' }), 10);
+    }
+  }
+
+  // ── Zodiac ──
+  function getZodiac(m, d) {
+    const s = [
+      ['Capricorn ♑',[1,19]],['Aquarius ♒',[2,18]],['Pisces ♓',[3,20]],
+      ['Aries ♈',[4,19]],['Taurus ♉',[5,20]],['Gemini ♊',[6,20]],
+      ['Cancer ♋',[7,22]],['Leo ♌',[8,22]],['Virgo ♍',[9,22]],
+      ['Libra ♎',[10,22]],['Scorpio ♏',[11,21]],['Sagittarius ♐',[12,21]],
+      ['Capricorn ♑',[12,31]]
+    ];
+    for (const [name,[em,ed]] of s) if (m < em || (m === em && d <= ed)) return name;
+    return 'Capricorn ♑';
+  }
+
+  function animateNum(el, val) {
+    el.classList.remove('count-anim'); void el.offsetWidth;
+    el.textContent = typeof val === 'number' ? val.toLocaleString() : val;
+    el.classList.add('count-anim');
+  }
+
+  // ── Calculate ──
+  function calculate() {
+    document.getElementById('errMsg').classList.remove('show');
+    ['day','month','year'].forEach(id => document.getElementById(id+'Trigger').classList.remove('error'));
+
+    if (selDay === null || selMonth === null || selYear === null) {
+      document.getElementById('errMsg').textContent = '⚠️ Please select Day, Month and Year';
+      document.getElementById('errMsg').classList.add('show');
+      if (selDay   === null) document.getElementById('dayTrigger').classList.add('error');
+      if (selMonth === null) document.getElementById('monthTrigger').classList.add('error');
+      if (selYear  === null) document.getElementById('yearTrigger').classList.add('error');
+      return;
+    }
+
+    const dob = new Date(selYear, selMonth, selDay);
+    if (dob > today) {
+      document.getElementById('errMsg').textContent = '⚠️ Date of birth cannot be in the future';
+      document.getElementById('errMsg').classList.add('show');
+      return;
+    }
+
+    let ageY = today.getFullYear() - selYear;
+    let ageM = today.getMonth() - selMonth;
+    let ageD = today.getDate() - selDay;
+
+    if (ageD < 0) { ageM--; ageD += new Date(today.getFullYear(), today.getMonth(), 0).getDate(); }
+    if (ageM < 0) { ageY--; ageM += 12; }
+
+    const totalD = Math.floor((today - dob) / 86400000);
+    const totalW = Math.floor(totalD / 7);
+    const totalM = ageY * 12 + ageM;
+    const totalH = totalD * 24;
+
+    let nextBday = new Date(today.getFullYear(), selMonth, selDay);
+    if (nextBday <= today) nextBday.setFullYear(today.getFullYear() + 1);
+    const daysToNext = Math.ceil((nextBday - today) / 86400000);
+
+    animateNum(document.getElementById('resYears'),  ageY);
+    animateNum(document.getElementById('resMonths'), ageM);
+    animateNum(document.getElementById('resDays'),   ageD);
+    animateNum(document.getElementById('totalMonths'), totalM.toLocaleString());
+    animateNum(document.getElementById('totalWeeks'),  totalW.toLocaleString());
+    animateNum(document.getElementById('totalDays'),   totalD.toLocaleString());
+    animateNum(document.getElementById('totalHours'),  totalH.toLocaleString());
+    document.getElementById('dayBorn').textContent = WEEK_DAYS[dob.getDay()];
+    document.getElementById('zodiac').textContent  = getZodiac(selMonth + 1, selDay);
+    const weeksToNext = Math.floor(daysToNext / 7);
+    const remDays = daysToNext % 7;
+    document.getElementById('nextBirthday').textContent = daysToNext === 0 ? '🎉 Today!' : `${daysToNext} days away`;
+    document.getElementById('nextBirthdayWeeks').textContent = daysToNext === 0 ? '' : weeksToNext > 0 ? `${weeksToNext} week${weeksToNext > 1 ? 's' : ''} ${remDays > 0 ? `& ${remDays} day${remDays > 1 ? 's' : ''}` : ''}` : '';
+
+    document.getElementById('resultCard').classList.add('visible');
+    setTimeout(() => document.getElementById('resultCard').scrollIntoView({ behavior:'smooth', block:'nearest' }), 100);
+  }
+</script>
+</body>
+</html>
